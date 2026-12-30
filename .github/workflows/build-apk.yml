@@ -191,8 +191,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LABEL: ${{ needs.prepare.outputs.label }}
         run: |
-          TAG="alfgram-b${GITHUB_RUN_NUMBER}"
+          VER="0.1.0"
+          if gh release view "v${VER}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            TAG="v${VER}-b${GITHUB_RUN_NUMBER}"
+            TITLE="Alfgram v${VER} (Build #${GITHUB_RUN_NUMBER})"
+          else
+            TAG="v${VER}"
+            TITLE="Alfgram v${VER}"
+          fi
           gh release create "$TAG" artifacts/Alfgram-*.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Alfgram" \
-            --notes "Alfgram optimized Android builds (${LABEL}): ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, translator fallback/cache fixes, avatar/font caching optimizations, and ultra-lean battery/CPU defaults."
+            --title "$TITLE" \
+            --notes "Alfgram v${VER} optimized Android builds (${LABEL}): ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, translator fallback/cache fixes, avatar/font caching optimizations, and ultra-lean battery/CPU defaults."
