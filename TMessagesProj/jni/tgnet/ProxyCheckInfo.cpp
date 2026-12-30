@@ -14,7 +14,18 @@ ProxyCheckInfo::~ProxyCheckInfo() {
 #ifdef ANDROID
     if (ptr1 != nullptr) {
         DEBUG_DELREF("tgnet (2) request ptr1");
-        jniEnv[instanceNum]->DeleteGlobalRef(ptr1);
+        JNIEnv *env = nullptr;
+        if (javaVm != nullptr) {
+            if (javaVm->GetEnv((void **) &env, JNI_VERSION_1_6) != JNI_OK) {
+                env = nullptr;
+            }
+        }
+        if (env == nullptr && instanceNum >= 0 && instanceNum < MAX_ACCOUNT_COUNT) {
+            env = jniEnv[instanceNum];
+        }
+        if (env != nullptr) {
+            env->DeleteGlobalRef(ptr1);
+        }
         ptr1 = nullptr;
     }
 #endif

@@ -145,9 +145,9 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     private static final ScheduledThreadPoolExecutor executor;
     static {
-        int poolSize = Math.min(4, Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
+        int poolSize = Math.min(6, Math.max(3, Runtime.getRuntime().availableProcessors() / 2));
         executor = new ScheduledThreadPoolExecutor(poolSize, new ThreadPoolExecutor.DiscardPolicy());
-        executor.setKeepAliveTime(15, java.util.concurrent.TimeUnit.SECONDS);
+        executor.setKeepAliveTime(30, java.util.concurrent.TimeUnit.SECONDS);
         executor.allowCoreThreadTimeOut(true);
     }
 

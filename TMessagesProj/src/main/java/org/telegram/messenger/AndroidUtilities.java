@@ -2554,6 +2554,9 @@ public class AndroidUtilities {
         synchronized (typefaceLock) {
             Typeface base = isBold ? vazirmatnBold : (isMedium ? vazirmatnMedium : vazirmatnRegular);
             if (base == null) {
+                if (ApplicationLoader.applicationContext == null) {
+                    return null;
+                }
                 try {
                     base = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
                     if (isBold) {
@@ -2628,6 +2631,9 @@ public class AndroidUtilities {
             cached = typefaceCache.get(assetPath);
             if (cached != null) {
                 return cached;
+            }
+            if (ApplicationLoader.applicationContext == null) {
+                return null;
             }
             try {
                 Typeface t;

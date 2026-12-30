@@ -812,6 +812,8 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
         invalidateViews();
     }
 
+    private final boolean[] observedAccounts = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -819,6 +821,7 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
             if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
                 continue;
             }
+            observedAccounts[a] = true;
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.fileLoaded);
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.fileLoadFailed);
         }
@@ -828,9 +831,10 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+            if (!observedAccounts[a]) {
                 continue;
             }
+            observedAccounts[a] = false;
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.fileLoaded);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.fileLoadFailed);
         }

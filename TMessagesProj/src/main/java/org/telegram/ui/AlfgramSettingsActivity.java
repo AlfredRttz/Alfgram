@@ -121,10 +121,14 @@ public class AlfgramSettingsActivity extends UniversalFragment {
             case 926: AlfgramConfig.toggleDataSaver(); break;
             case 927: AlfgramConfig.toggleHideKeyboardOnScroll(); break;
             case 928:
-                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz/Alfgram");
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz/Alfgram");
+                }
                 return;
             case 929:
-                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz");
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz");
+                }
                 return;
             default:
                 return;

@@ -47,6 +47,9 @@ public class SMSJobController implements NotificationCenter.NotificationCenterDe
         }
     }
     public static SMSJobController getInstance(int num) {
+        if (num < 0 || num >= UserConfig.MAX_ACCOUNT_COUNT) {
+            num = 0;
+        }
         SMSJobController localInstance = Instance[num];
         if (localInstance == null) {
             synchronized (lockObjects[num]) {

@@ -32,13 +32,19 @@ public class SMSJobsNotification extends Service {
     public static boolean check() {
         boolean shown = false;
         for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
+            if (!UserConfig.isAccountActivatedFast(i) && instance[i] == null && service[i] == null) {
+                continue;
+            }
             shown = check(i) || shown;
         }
         return shown;
     }
 
     public static boolean check(int currentAccount) {
-        boolean showNotification = ApplicationLoader.mainInterfacePaused;
+        if (currentAccount < 0 || currentAccount >= UserConfig.MAX_ACCOUNT_COUNT) {
+            return false;
+        }
+        boolean showNotification = ApplicationLoader.mainInterfacePaused && UserConfig.isAccountActivatedFast(currentAccount);
         if (showNotification) {
             showNotification = MessagesController.getInstance(currentAccount).config.smsjobsStickyNotificationEnabled.get();
         }
@@ -94,7 +100,10 @@ public class SMSJobsNotification extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        currentAccount = intent.getIntExtra("account", UserConfig.selectedAccount);
+        currentAccount = intent != null ? intent.getIntExtra("account", UserConfig.selectedAccount) : UserConfig.selectedAccount;
+        if (currentAccount < 0 || currentAccount >= UserConfig.MAX_ACCOUNT_COUNT) {
+            currentAccount = 0;
+        }
 
         if (instance[currentAccount] != this && instance[currentAccount] != null) {
             instance[currentAccount].stopSelf();

@@ -258,6 +258,7 @@ public class ApplicationLoader extends Application {
             }
             UserConfig.getInstance(a).loadConfig();
             if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
+                UserConfig.unmarkConfigSlot(a);
                 continue;
             }
             MessagesController.getInstance(a);

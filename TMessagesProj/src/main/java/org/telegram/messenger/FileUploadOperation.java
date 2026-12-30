@@ -44,8 +44,8 @@ public class FileUploadOperation {
     private static final int minUploadChunkSlowNetworkSize = 32;
     private static final int initialRequestsCount = 8;
     private static final int initialRequestsSlowNetworkCount = 1;
-    private static final int maxUploadingKBytes = 1024 * 12;
-    private static final int maxUploadingKBytesPremium = 1024 * 16;
+    private static final int maxUploadingKBytes = 1024 * 8;
+    private static final int maxUploadingKBytesPremium = 1024 * 12;
     private static final int maxUploadingSlowNetworkKBytes = 32;
 
     private int maxRequestsCount;

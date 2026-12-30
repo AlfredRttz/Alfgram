@@ -22,9 +22,38 @@ final class AlfgramHistoryDb extends SQLiteOpenHelper {
     private static final String TABLE_STORY_VIEWS = "story_views";
 
     private static volatile AlfgramHistoryDb instance;
+    private static volatile DispatchQueue historyQueue;
 
     private AlfgramHistoryDb(Context context) {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
+        try {
+            setWriteAheadLoggingEnabled(true);
+        } catch (Throwable ignore) {
+        }
+    }
+
+    static void post(Runnable runnable) {
+        postDelayed(runnable, 0);
+    }
+
+    static void postDelayed(Runnable runnable, long delayMs) {
+        if (runnable == null || ApplicationLoader.applicationContext == null) {
+            return;
+        }
+        DispatchQueue q = historyQueue;
+        if (q == null) {
+            synchronized (AlfgramHistoryDb.class) {
+                q = historyQueue;
+                if (q == null) {
+                    q = new DispatchQueue("alfgramHistoryQueue", true, android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    historyQueue = q;
+                }
+            }
+        }
+        try {
+            q.postRunnable(runnable, delayMs);
+        } catch (Throwable ignore) {
+        }
     }
 
     static AlfgramHistoryDb get() {
@@ -68,6 +97,15 @@ final class AlfgramHistoryDb extends SQLiteOpenHelper {
     }
 
     @Override
+    public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        try {
+            db.enableWriteAheadLogging();
+        } catch (Throwable ignore) {
+        }
+    }
+
+    @Override
     public void onCreate(SQLiteDatabase db) {
         ensureTables(db);
     }
@@ -76,6 +114,8 @@ final class AlfgramHistoryDb extends SQLiteOpenHelper {
     public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
         try {
+            db.execSQL("PRAGMA synchronous = NORMAL");
+            db.execSQL("PRAGMA temp_store = MEMORY");
             ensureTables(db);
         } catch (Throwable ignore) {
         }
@@ -142,16 +182,37 @@ final class AlfgramHistoryDb extends SQLiteOpenHelper {
 
     void saveEditEntry(long key, String text, int maxRows) {
         if (text == null || text.isEmpty()) return;
+        LinkedHashMap<Long, String> single = new LinkedHashMap<>(1);
+        single.put(key, text);
+        saveEditEntries(single, maxRows);
+    }
+
+    void saveEditEntries(Map<Long, String> entries, int maxRows) {
+        if (entries == null || entries.isEmpty()) return;
         try {
             SQLiteDatabase db = getWritableDatabase();
-            ContentValues cv = new ContentValues(3);
-            cv.put("k", key);
-            cv.put("txt", text);
-            cv.put("ts", System.currentTimeMillis());
-            db.insertWithOnConflict(TABLE_EDITS, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
-            if (++editWritesSincePrune >= 64) {
-                editWritesSincePrune = 0;
-                db.execSQL("DELETE FROM " + TABLE_EDITS + " WHERE k NOT IN (SELECT k FROM " + TABLE_EDITS + " ORDER BY ts DESC LIMIT " + maxRows + ")");
+            long now = System.currentTimeMillis();
+            db.beginTransaction();
+            try {
+                ContentValues cv = new ContentValues(3);
+                int idx = 0;
+                for (Map.Entry<Long, String> entry : entries.entrySet()) {
+                    String text = entry.getValue();
+                    if (text == null || text.isEmpty()) continue;
+                    cv.clear();
+                    cv.put("k", entry.getKey());
+                    cv.put("txt", text);
+                    cv.put("ts", now + (idx++));
+                    db.insertWithOnConflict(TABLE_EDITS, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                }
+                editWritesSincePrune += idx;
+                if (editWritesSincePrune >= 128) {
+                    editWritesSincePrune = 0;
+                    db.execSQL("DELETE FROM " + TABLE_EDITS + " WHERE k NOT IN (SELECT k FROM " + TABLE_EDITS + " ORDER BY ts DESC LIMIT " + maxRows + ")");
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
             }
         } catch (Throwable ignore) {
         }

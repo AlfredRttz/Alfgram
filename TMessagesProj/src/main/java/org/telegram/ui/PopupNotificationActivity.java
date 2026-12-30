@@ -128,6 +128,7 @@ public class PopupNotificationActivity extends Activity implements NotificationC
     private Runnable onAnimationEndRunnable = null;
     private boolean isReply;
     private ArrayList<MessageObject> popupMessages = new ArrayList<>();
+    private final boolean[] observedAccounts = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
 
     private class FrameLayoutTouch extends FrameLayout {
         public FrameLayoutTouch(Context context) {
@@ -170,6 +171,7 @@ public class PopupNotificationActivity extends Activity implements NotificationC
             if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
                 continue;
             }
+            observedAccounts[a] = true;
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.appDidLogout);
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.updateInterfaces);
             NotificationCenter.getInstance(a).addWeakObserver(this, NotificationCenter.messagePlayingProgressDidChanged);
@@ -1593,9 +1595,10 @@ public class PopupNotificationActivity extends Activity implements NotificationC
             popupMessages.clear();
         }
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+            if (!observedAccounts[a]) {
                 continue;
             }
+            observedAccounts[a] = false;
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.appDidLogout);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.updateInterfaces);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingProgressDidChanged);

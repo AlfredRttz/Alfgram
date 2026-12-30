@@ -167,7 +167,7 @@ public class FileLoadOperation {
     private int downloadChunkSizeBig = 1024 * 512;
     private int cdnChunkCheckSize = 1024 * 128;
     private int maxDownloadRequests = 4;
-    private int maxDownloadRequestsBig = 16;
+    private int maxDownloadRequestsBig = 12;
     private int bigFileSizeFrom = 4 * 1024 * 1024;
     private int maxCdnParts = (int) (FileLoader.DEFAULT_MAX_FILE_SIZE / downloadChunkSizeBig);
 
@@ -304,7 +304,7 @@ public class FileLoadOperation {
             // while keeping 32 KB / 4 requests for avatars & small files to avoid MTProto LIMIT_INVALID.
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 4;
-            maxDownloadRequestsBig = 16;
+            maxDownloadRequestsBig = 12;
             maxDownloadRequestsAnimation = 4;
         } else {
             downloadChunkSizeBig = 1024 * 128;
@@ -866,8 +866,9 @@ public class FileLoadOperation {
             // When Smart Data Saver is ON, cap live streams to a 4 MB window so swiping past videos doesn't waste data.
             boolean saveStreamData = isStream && AlfgramConfig.isDataSaverForAccount(currentAccount);
             downloadConnectionsCount = saveStreamData ? 4 : (premium ? ConnectionsManager.DownloadConnectionsCount : 4);
-            int byteBudget = (saveStreamData ? 4 : (premium ? 12 : 4)) * 1024 * 1024;
-            currentMaxDownloadRequests = Math.max(4, Math.min(maxDownloadRequestsBig, byteBudget / currentDownloadChunkSize));
+            int byteBudget = (saveStreamData ? 4 : (premium ? 8 : 4)) * 1024 * 1024;
+            int chunkSize = currentDownloadChunkSize > 0 ? currentDownloadChunkSize : downloadChunkSizeBig;
+            currentMaxDownloadRequests = Math.max(4, Math.min(maxDownloadRequestsBig, byteBudget / chunkSize));
         } else {
             downloadConnectionsCount = 2;
         }

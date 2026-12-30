@@ -921,10 +921,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new AlfgramSettingsActivity());
                 break;
             case 928:
-                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz/Alfgram");
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz/Alfgram");
+                }
                 break;
             case 929:
-                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz");
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz");
+                }
                 break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());

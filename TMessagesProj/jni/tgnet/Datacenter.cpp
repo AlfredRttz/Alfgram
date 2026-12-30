@@ -838,6 +838,7 @@ void Datacenter::recreateSessions(HandshakeType type) {
 }
 
 Connection *Datacenter::createProxyConnection(uint8_t num) {
+    num %= PROXY_CONNECTIONS_COUNT;
     if (proxyConnection[num] == nullptr) {
         proxyConnection[num] = new Connection(this, ConnectionTypeProxy, num);
     }
@@ -845,6 +846,7 @@ Connection *Datacenter::createProxyConnection(uint8_t num) {
 }
 
 Connection *Datacenter::createDownloadConnection(uint8_t num) {
+    num %= DOWNLOAD_CONNECTIONS_COUNT;
     if (downloadConnection[num] == nullptr) {
         downloadConnection[num] = new Connection(this, ConnectionTypeDownload, num);
     }
@@ -852,6 +854,7 @@ Connection *Datacenter::createDownloadConnection(uint8_t num) {
 }
 
 Connection *Datacenter::createUploadConnection(uint8_t num) {
+    num %= UPLOAD_CONNECTIONS_COUNT;
     if (uploadConnection[num] == nullptr) {
         uploadConnection[num] = new Connection(this, ConnectionTypeUpload, num);
     }
@@ -1314,6 +1317,7 @@ Connection *Datacenter::createConnectionByType(uint32_t connectionType) {
 }
 
 Connection *Datacenter::getProxyConnection(uint8_t num, bool create, bool connect) {
+    num %= PROXY_CONNECTIONS_COUNT;
     ByteArray *authKey = getAuthKey(ConnectionTypeProxy, false, nullptr, 1);
     if (authKey == nullptr) {
         return nullptr;
@@ -1328,6 +1332,7 @@ Connection *Datacenter::getProxyConnection(uint8_t num, bool create, bool connec
 }
 
 Connection *Datacenter::getDownloadConnection(uint8_t num, bool create) {
+    num %= DOWNLOAD_CONNECTIONS_COUNT;
     ByteArray *authKey = getAuthKey(ConnectionTypeDownload, false, nullptr, 0);
     if (authKey == nullptr) {
         return nullptr;
@@ -1339,6 +1344,7 @@ Connection *Datacenter::getDownloadConnection(uint8_t num, bool create) {
 }
 
 Connection *Datacenter::getUploadConnection(uint8_t num, bool create) {
+    num %= UPLOAD_CONNECTIONS_COUNT;
     ByteArray *authKey = getAuthKey(ConnectionTypeUpload, false, nullptr, 0);
     if (authKey == nullptr) {
         return nullptr;

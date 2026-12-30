@@ -91,13 +91,19 @@ public class UserConfig extends BaseController {
     private static boolean[] getExistingConfigSlots() {
         boolean[] slots = existingConfigSlots;
         if (slots == null) {
+            Context ctx = ApplicationLoader.applicationContext;
+            if (ctx == null) {
+                boolean[] fallback = new boolean[MAX_ACCOUNT_COUNT];
+                fallback[0] = true;
+                return fallback;
+            }
             synchronized (UserConfig.class) {
                 slots = existingConfigSlots;
                 if (slots == null) {
                     slots = new boolean[MAX_ACCOUNT_COUNT];
                     slots[0] = true;
                     try {
-                        File prefsDir = new File(ApplicationLoader.applicationContext.getApplicationInfo().dataDir, "shared_prefs");
+                        File prefsDir = new File(ctx.getApplicationInfo().dataDir, "shared_prefs");
                         String[] names = prefsDir.list();
                         if (names != null) {
                             for (String name : names) {
@@ -120,8 +126,8 @@ public class UserConfig extends BaseController {
     }
 
     public static boolean hasConfigSlot(int num) {
-        if (num == 0) {
-            return true;
+        if (num == 0 || num == selectedAccount) {
+            return num >= 0 && num < MAX_ACCOUNT_COUNT;
         }
         if (num < 0 || num >= MAX_ACCOUNT_COUNT) {
             return false;
@@ -144,6 +150,13 @@ public class UserConfig extends BaseController {
         boolean[] slots = existingConfigSlots;
         if (slots != null && num >= 0 && num < MAX_ACCOUNT_COUNT) {
             slots[num] = true;
+        }
+    }
+
+    public static void unmarkConfigSlot(int num) {
+        boolean[] slots = existingConfigSlots;
+        if (slots != null && num > 0 && num < MAX_ACCOUNT_COUNT) {
+            slots[num] = false;
         }
     }
 
@@ -373,6 +386,9 @@ public class UserConfig extends BaseController {
             SharedPreferences preferences = getPreferences();
             if (currentAccount == 0) {
                 selectedAccount = preferences.getInt("selectedAccount", 0);
+                if (selectedAccount < 0 || selectedAccount >= MAX_ACCOUNT_COUNT) {
+                    selectedAccount = 0;
+                }
             }
             registeredForPush = preferences.getBoolean("registeredForPush", false);
             lastSendMessageId = preferences.getInt("lastSendMessageId", -210000);

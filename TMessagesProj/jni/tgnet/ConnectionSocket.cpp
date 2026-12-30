@@ -135,8 +135,12 @@ void ConnectionSocket::openConnection(std::string address, uint16_t port, std::s
             }
             if (continueCheckAddress) {
 #ifdef USE_DELEGATE_HOST_RESOLVE
-                waitingForHostResolve = *proxyAddress;
-                ConnectionsManager::getInstance(instanceNum).delegate->getHostByName(*proxyAddress, instanceNum, this);
+                if (ConnectionsManager::getInstance(instanceNum).delegate != nullptr) {
+                    waitingForHostResolve = *proxyAddress;
+                    ConnectionsManager::getInstance(instanceNum).delegate->getHostByName(*proxyAddress, instanceNum, this);
+                } else {
+                    closeSocket(1, -1);
+                }
                 return;
 #else
                 struct hostent *he;

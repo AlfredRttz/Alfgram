@@ -1016,7 +1016,9 @@ void ConnectionsManager::engineCheckReachability() {
     requestingSecondAddressByTlsHashMismatch = false;
     requestingSecondAddress = 0;
     if (LOGS_ENABLED) DEBUG_D("account%d: engine main session connecting for %d s, requesting backup addresses", instanceNum, (int32_t) (limit / 1000));
-    delegate->onRequestNewServerIpAndPort(requestingSecondAddress, instanceNum);
+    if (delegate != nullptr) {
+        delegate->onRequestNewServerIpAndPort(requestingSecondAddress, instanceNum);
+    }
 }
 
 void ConnectionsManager::processRequestQueueEngine() {
@@ -1340,11 +1342,15 @@ void ConnectionsManager::onEngineEvent(uint64_t handle, EngineEvent &event) {
                     engine->lastUpdateWake = now;
                     lastPauseTime = now;
                     if (LOGS_ENABLED) DEBUG_D("account%d: engine update while sleeping: internal push", instanceNum);
-                    delegate->onInternalPushReceived(instanceNum);
+                    if (delegate != nullptr) {
+                        delegate->onInternalPushReceived(instanceNum);
+                    }
                 }
             }
-            NativeByteBuffer buffer(data, (uint32_t) length);
-            delegate->onUnparsedMessageReceived(0, &buffer, ConnectionTypeGeneric, instanceNum);
+            if (delegate != nullptr) {
+                NativeByteBuffer buffer(data, (uint32_t) length);
+                delegate->onUnparsedMessageReceived(0, &buffer, ConnectionTypeGeneric, instanceNum);
+            }
             break;
         }
         case MTEventKindUpdatesReset:

@@ -57,8 +57,13 @@ public final class AlfgramConfig {
     private static final Object LOCK = new Object();
     private static final LinkedHashSet<Long> DELETED_KEYS = new LinkedHashSet<>();
     private static final LinkedHashMap<Long, String> MESSAGE_TEXT_CACHE = new LinkedHashMap<>();
+    private static final ArrayList<Long> PENDING_DELETED_WRITES = new ArrayList<>();
+    private static final LinkedHashMap<Long, String> PENDING_EDIT_WRITES = new LinkedHashMap<>();
     private static final ThreadLocal<Boolean> ALLOW_READ_ONCE = new ThreadLocal<>();
     private static volatile boolean historyLoaded;
+    private static volatile boolean hasDeletedKeys;
+    private static boolean historyFlushScheduled;
+    private static final long HISTORY_FLUSH_DELAY_MS = 600L;
 
     // App-wide typography setting (shared across accounts)
     private static volatile boolean globalFontLoaded;
@@ -337,25 +342,63 @@ public final class AlfgramConfig {
         final AlfgramHistoryDb db = AlfgramHistoryDb.get();
         if (db == null) return;
         historyLoaded = true;
-        try {
-            Utilities.stageQueue.postRunnable(() -> {
-                ArrayList<Long> keys = new ArrayList<>();
-                LinkedHashMap<Long, String> edits = new LinkedHashMap<>();
-                db.loadDeletedKeys(keys, MAX_DELETED_TRACKED);
-                db.loadEditHistory(edits, MAX_EDIT_TRACKED);
-                synchronized (LOCK) {
-                    for (int i = 0; i < keys.size(); i++) {
-                        DELETED_KEYS.add(keys.get(i));
-                    }
-                    for (java.util.Map.Entry<Long, String> e : edits.entrySet()) {
-                        if (!MESSAGE_TEXT_CACHE.containsKey(e.getKey())) {
-                            MESSAGE_TEXT_CACHE.put(e.getKey(), e.getValue());
-                        }
+        AlfgramHistoryDb.post(() -> {
+            ArrayList<Long> keys = new ArrayList<>();
+            LinkedHashMap<Long, String> edits = new LinkedHashMap<>();
+            db.loadDeletedKeys(keys, MAX_DELETED_TRACKED);
+            db.loadEditHistory(edits, MAX_EDIT_TRACKED);
+            synchronized (LOCK) {
+                for (int i = 0; i < keys.size(); i++) {
+                    DELETED_KEYS.add(keys.get(i));
+                }
+                if (!DELETED_KEYS.isEmpty()) {
+                    hasDeletedKeys = true;
+                }
+                for (java.util.Map.Entry<Long, String> e : edits.entrySet()) {
+                    if (!MESSAGE_TEXT_CACHE.containsKey(e.getKey())) {
+                        MESSAGE_TEXT_CACHE.put(e.getKey(), e.getValue());
                     }
                 }
-            });
-        } catch (Throwable ignore) {
+            }
+        });
+    }
+
+    private static void scheduleHistoryFlushLocked() {
+        if (historyFlushScheduled) {
+            return;
         }
+        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
+        if (db == null) {
+            PENDING_DELETED_WRITES.clear();
+            PENDING_EDIT_WRITES.clear();
+            return;
+        }
+        historyFlushScheduled = true;
+        AlfgramHistoryDb.postDelayed(() -> {
+            ArrayList<Long> deletedBatch;
+            LinkedHashMap<Long, String> editBatch;
+            synchronized (LOCK) {
+                historyFlushScheduled = false;
+                if (PENDING_DELETED_WRITES.isEmpty()) {
+                    deletedBatch = null;
+                } else {
+                    deletedBatch = new ArrayList<>(PENDING_DELETED_WRITES);
+                    PENDING_DELETED_WRITES.clear();
+                }
+                if (PENDING_EDIT_WRITES.isEmpty()) {
+                    editBatch = null;
+                } else {
+                    editBatch = new LinkedHashMap<>(PENDING_EDIT_WRITES);
+                    PENDING_EDIT_WRITES.clear();
+                }
+            }
+            if (deletedBatch != null) {
+                db.saveDeletedKeys(deletedBatch, MAX_DELETED_TRACKED);
+            }
+            if (editBatch != null) {
+                db.saveEditEntries(editBatch, MAX_EDIT_TRACKED);
+            }
+        }, HISTORY_FLUSH_DELAY_MS);
     }
 
     public static boolean isHideSponsored() { return current().hideSponsored; }
@@ -816,41 +859,39 @@ public final class AlfgramConfig {
         if (msgIds == null || msgIds.isEmpty()) {
             return;
         }
-        final ArrayList<Long> persistedKeys = new ArrayList<>(msgIds.size() * 2);
         synchronized (LOCK) {
+            boolean anyAdded = false;
             for (int i = 0; i < msgIds.size(); i++) {
                 Integer id = msgIds.get(i);
                 if (id == null) continue;
                 long key = deletedKey(dialogId, id);
                 DELETED_KEYS.add(key);
-                persistedKeys.add(key);
+                PENDING_DELETED_WRITES.add(key);
+                anyAdded = true;
                 if (dialogId != 0L) {
                     long zeroKey = deletedKey(0L, id);
                     DELETED_KEYS.add(zeroKey);
-                    persistedKeys.add(zeroKey);
+                    PENDING_DELETED_WRITES.add(zeroKey);
                 }
             }
-            while (DELETED_KEYS.size() > MAX_DELETED_TRACKED) {
-                Iterator<Long> it = DELETED_KEYS.iterator();
-                if (it.hasNext()) {
-                    it.next();
-                    it.remove();
-                } else {
-                    break;
+            if (anyAdded) {
+                hasDeletedKeys = true;
+                while (DELETED_KEYS.size() > MAX_DELETED_TRACKED) {
+                    Iterator<Long> it = DELETED_KEYS.iterator();
+                    if (it.hasNext()) {
+                        it.next();
+                        it.remove();
+                    } else {
+                        break;
+                    }
                 }
-            }
-        }
-        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
-        if (db != null && !persistedKeys.isEmpty()) {
-            try {
-                Utilities.stageQueue.postRunnable(() -> db.saveDeletedKeys(persistedKeys, MAX_DELETED_TRACKED));
-            } catch (Throwable ignore) {
+                scheduleHistoryFlushLocked();
             }
         }
     }
 
     public static boolean isMessageDeleted(long dialogId, int msgId) {
-        if (!isAntiDelete() || msgId <= 0) {
+        if (!hasDeletedKeys || msgId <= 0 || !isAntiDelete()) {
             return false;
         }
         synchronized (LOCK) {
@@ -944,24 +985,15 @@ public final class AlfgramConfig {
             return;
         }
         final long key = deletedKey(dialogId, msgId);
-        boolean added = false;
         synchronized (LOCK) {
             if (!MESSAGE_TEXT_CACHE.containsKey(key)) {
                 MESSAGE_TEXT_CACHE.put(key, cleanText);
-                added = true;
                 while (MESSAGE_TEXT_CACHE.size() > MAX_EDIT_TRACKED) {
                     Iterator<Long> it = MESSAGE_TEXT_CACHE.keySet().iterator();
                     if (it.hasNext()) { it.next(); it.remove(); } else { break; }
                 }
-            }
-        }
-        if (added) {
-            final AlfgramHistoryDb db = AlfgramHistoryDb.get();
-            if (db != null) {
-                try {
-                    Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, cleanText, MAX_EDIT_TRACKED));
-                } catch (Throwable ignore) {
-                }
+                PENDING_EDIT_WRITES.put(key, cleanText);
+                scheduleHistoryFlushLocked();
             }
         }
     }
@@ -987,13 +1019,8 @@ public final class AlfgramConfig {
                 Iterator<Long> it = MESSAGE_TEXT_CACHE.keySet().iterator();
                 if (it.hasNext()) { it.next(); it.remove(); } else { break; }
             }
-        }
-        final AlfgramHistoryDb db = AlfgramHistoryDb.get();
-        if (db != null) {
-            try {
-                Utilities.stageQueue.postRunnable(() -> db.saveEditEntry(key, cleanNew, MAX_EDIT_TRACKED));
-            } catch (Throwable ignore) {
-            }
+            PENDING_EDIT_WRITES.put(key, cleanNew);
+            scheduleHistoryFlushLocked();
         }
         if (prev != null && !prev.equals(cleanNew)) {
             return prev;
@@ -1010,10 +1037,7 @@ public final class AlfgramConfig {
             return;
         }
         final ArrayList<org.telegram.tgnet.tl.TL_stories.StoryView> snapshot = new ArrayList<>(views);
-        try {
-            Utilities.stageQueue.postRunnable(() -> db.saveStoryViews(account, storyId, snapshot, MAX_CACHED_STORIES_PER_ACCOUNT));
-        } catch (Throwable ignore) {
-        }
+        AlfgramHistoryDb.post(() -> db.saveStoryViews(account, storyId, snapshot, MAX_CACHED_STORIES_PER_ACCOUNT));
     }
 
     public static void loadStoryViewsAsync(int account, int storyId, Utilities.Callback<ArrayList<org.telegram.tgnet.tl.TL_stories.StoryView>> callback) {
@@ -1025,15 +1049,11 @@ public final class AlfgramConfig {
             callback.run(new ArrayList<>());
             return;
         }
-        try {
-            Utilities.stageQueue.postRunnable(() -> {
-                ArrayList<org.telegram.tgnet.tl.TL_stories.StoryView> result = new ArrayList<>();
-                db.loadStoryViews(account, storyId, result);
-                callback.run(result);
-            });
-        } catch (Throwable ignore) {
-            callback.run(new ArrayList<>());
-        }
+        AlfgramHistoryDb.post(() -> {
+            ArrayList<org.telegram.tgnet.tl.TL_stories.StoryView> result = new ArrayList<>();
+            db.loadStoryViews(account, storyId, result);
+            callback.run(result);
+        });
     }
 
     static void setActiveAccountForTest(int account) {
@@ -1053,6 +1073,8 @@ public final class AlfgramConfig {
             globalFontLoaded = true;
             customFont = true;
             historyLoaded = false;
+            hasDeletedKeys = false;
+            historyFlushScheduled = false;
             for (int i = 0; i < ACCOUNT_STATES.length; i++) {
                 AccountState s = new AccountState();
                 s.loaded = true;
@@ -1060,6 +1082,8 @@ public final class AlfgramConfig {
             }
             DELETED_KEYS.clear();
             MESSAGE_TEXT_CACHE.clear();
+            PENDING_DELETED_WRITES.clear();
+            PENDING_EDIT_WRITES.clear();
             ALLOW_READ_ONCE.remove();
         }
     }

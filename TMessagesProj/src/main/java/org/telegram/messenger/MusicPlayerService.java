@@ -78,6 +78,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
     private boolean foregroundServiceIsStarted;
 
     private String loadingFilePath;
+    private final boolean[] observedAccounts = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
 
     private BroadcastReceiver headsetPlugReceiver = new BroadcastReceiver() {
         @Override
@@ -100,6 +101,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
                 continue;
             }
+            observedAccounts[a] = true;
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.messagePlayingDidSeek);
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.httpFileDidLoad);
@@ -834,9 +836,10 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             mediaSession.setActive(false);
         }
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (a > 0 && !UserConfig.isAccountActivatedFast(a)) {
+            if (!observedAccounts[a]) {
                 continue;
             }
+            observedAccounts[a] = false;
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingDidSeek);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.httpFileDidLoad);

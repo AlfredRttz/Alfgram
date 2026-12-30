@@ -102,7 +102,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
 
     protected boolean waitingForNextTask;
 
-    private CountDownLatch frameWaitSync;
+    private volatile CountDownLatch frameWaitSync;
 
     protected boolean destroyWhenDone;
     private boolean decodeSingleFrame;
