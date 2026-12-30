@@ -7,8 +7,8 @@
 **A fast, lightweight, privacy-focused Telegram client for Android engineered for low battery, low RAM, minimal storage footprint, and full user control.**
 
 [![Build Alfgram APK](https://github.com/AlfredRttz/alfgram/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AlfredRttz/alfgram/actions/workflows/build-apk.yml)
-[![Latest Release](https://img.shields.io/github/v/release/AlfredRttz/alfgram?label=Download%20APK&color=2481CC&style=flat)](https://github.com/AlfredRttz/alfgram/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-arm64--v8a%20%7C%20armeabi--v7a-3DDC84?logo=android&logoColor=white)](https://github.com/AlfredRttz/alfgram/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/AlfredRttz/alfgram?label=v0.1.0&color=2481CC&style=flat)](https://github.com/AlfredRttz/alfgram/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-arm64--v8a%20%7C%20armeabi--v7a%20%7C%20universal-3DDC84?logo=android&logoColor=white)](https://github.com/AlfredRttz/alfgram/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv2-blue.svg)](LICENSE)
 
 </div>
@@ -59,10 +59,11 @@
 
 ## Download & Install
 
-1. Open the [**Releases**](https://github.com/AlfredRttz/alfgram/releases/latest) page.
+1. Open the [**Releases (`v0.1.0`)**](https://github.com/AlfredRttz/alfgram/releases/tag/v0.1.0) page.
 2. Download the APK for your device:
    - **`Alfgram-arm64-v8a.apk`** — for modern 64-bit Android phones (recommended).
    - **`Alfgram-armeabi-v7a.apk`** — for older 32-bit Android devices.
+   - **`Alfgram-universal.apk`** — universal APK for all ABIs.
 3. Install on Android (Android 7.0+).
 4. Open **Settings -> Alfgram Settings** to configure all options.
 
