@@ -7,6 +7,7 @@ import org.telegram.messenger.AlfgramStrings;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.UItem;
@@ -69,6 +70,11 @@ public class AlfgramSettingsActivity extends UniversalFragment {
         items.add(SettingsActivity.SettingCell.Factory.of(917, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_chat, AlfgramStrings.doubleTapTitle(), AlfgramStrings.doubleTapSub(), AlfgramConfig.getDoubleTapActionLabel()));
         items.add(SettingsActivity.SettingCell.Factory.of(913, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_sounds, AlfgramStrings.disableProximityTitle(), AlfgramStrings.disableProximitySub(), AlfgramStrings.onOff(AlfgramConfig.isDisableProximity())));
         items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(AlfgramStrings.headerCreator()));
+        items.add(SettingsActivity.SettingCell.Factory.of(928, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_account, AlfgramStrings.madeByAlfred(), AlfgramStrings.githubDeveloper()));
+        items.add(SettingsActivity.SettingCell.Factory.of(929, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_features, AlfgramStrings.githubAccountTitle(), AlfgramStrings.githubDeveloper()));
+        items.add(UItem.asShadow(null));
     }
 
     @Override
@@ -114,6 +120,12 @@ public class AlfgramSettingsActivity extends UniversalFragment {
             case 925: AlfgramConfig.toggleDefaultSilentSend(); break;
             case 926: AlfgramConfig.toggleDataSaver(); break;
             case 927: AlfgramConfig.toggleHideKeyboardOnScroll(); break;
+            case 928:
+                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz/Alfgram");
+                return;
+            case 929:
+                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz");
+                return;
             default:
                 return;
         }

@@ -44,14 +44,14 @@ public final class AlfgramStrings {
 
     public static String versionText() {
         return pick(
-                "Alfgram version 1.0",
-                "آلفگرام نسخه 1.0",
-                "ألفغرام الإصدار 1.0",
-                "Альфграм версия 1.0",
-                "Alfgram sürüm 1.0",
-                "Alfgram versión 1.0",
-                "Alfgram Version 1.0",
-                "Alfgram version 1.0"
+                "Alfgram v0.1.0 — Made by Alfred",
+                "آلفگرام v0.1.0 — ساخته‌شده توسط Alfred",
+                "ألفغرام v0.1.0 — من تطوير Alfred",
+                "Альфграм v0.1.0 — Создано Alfred",
+                "Alfgram v0.1.0 — Alfred tarafından",
+                "Alfgram v0.1.0 — Hecho por Alfred",
+                "Alfgram v0.1.0 — Erstellt von Alfred",
+                "Alfgram v0.1.0 — Créé par Alfred"
         );
     }
 
@@ -395,5 +395,21 @@ public final class AlfgramStrings {
             case "ru": return "Ваши сообщения будут удаляться через " + sec + " сек.";
             default: return "Your sent messages & GIFs will auto-delete after " + sec + "s";
         }
+    }
+
+    public static String headerCreator() {
+        return pick("Creator", "سازنده", "المطوّر", "Создатель", "Geliştirici", "Creador", "Entwickler", "Créateur");
+    }
+
+    public static String madeByAlfred() {
+        return pick("Made by Alfred", "ساخته‌شده توسط Alfred", "من تطوير Alfred", "Создано Alfred", "Alfred tarafından yapıldı", "Hecho por Alfred", "Erstellt von Alfred", "Créé par Alfred");
+    }
+
+    public static String githubDeveloper() {
+        return "GitHub developer";
+    }
+
+    public static String githubAccountTitle() {
+        return pick("GitHub Account", "اکانت گیت‌هاب", "حساب GitHub", "Аккаунт GitHub", "GitHub Hesabı", "Cuenta de GitHub", "GitHub-Konto", "Compte GitHub");
     }
 }

@@ -845,6 +845,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
         items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
 
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asHeader(AlfgramStrings.headerCreator()));
+        items.add(SettingCell.Factory.of(928, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_account, AlfgramStrings.madeByAlfred(), AlfgramStrings.githubDeveloper()));
+        items.add(SettingCell.Factory.of(929, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_features, AlfgramStrings.githubAccountTitle(), AlfgramStrings.githubDeveloper()));
+
         if (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION) {
             items.add(UItem.asShadow(null));
             items.add(UItem.asHeader(getString(R.string.SettingsDebug)));
@@ -914,6 +919,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         switch (item.id) {
             case 900:
                 presentSettingFragment(new AlfgramSettingsActivity());
+                break;
+            case 928:
+                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz/Alfgram");
+                break;
+            case 929:
+                Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz");
                 break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
