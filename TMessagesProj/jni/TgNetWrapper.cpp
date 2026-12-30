@@ -425,11 +425,11 @@ static void ensureDelegate(int32_t instanceNum) {
     }
     static bool delegateSet[MAX_ACCOUNT_COUNT] = {};
     static pthread_mutex_t delegateMutex = PTHREAD_MUTEX_INITIALIZER;
-    if (!delegateSet[instanceNum]) {
+    if (!__atomic_load_n(&delegateSet[instanceNum], __ATOMIC_ACQUIRE)) {
         pthread_mutex_lock(&delegateMutex);
-        if (!delegateSet[instanceNum]) {
+        if (!__atomic_load_n(&delegateSet[instanceNum], __ATOMIC_RELAXED)) {
             ConnectionsManager::getInstance(instanceNum).setDelegate(&sharedDelegate);
-            delegateSet[instanceNum] = true;
+            __atomic_store_n(&delegateSet[instanceNum], true, __ATOMIC_RELEASE);
         }
         pthread_mutex_unlock(&delegateMutex);
     }

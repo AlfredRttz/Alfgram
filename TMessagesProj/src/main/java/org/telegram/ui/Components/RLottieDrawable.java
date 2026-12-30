@@ -147,8 +147,8 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
         return executor;
     }
 
-    private static final Executor loadFrameRunnableQueue = createLottieExecutor(2, "Lottie-", threadId);
-    private static final Executor loadFrameRunnableQueueLimitFps = createLottieExecutor(1, "LottieLow-", threadId2);
+    private static final Executor loadFrameRunnableQueue = createLottieExecutor(3, "Lottie-", threadId);
+    private static final Executor loadFrameRunnableQueueLimitFps = createLottieExecutor(2, "LottieLow-", threadId2);
 
     public static volatile DispatchQueue lottieCacheGenerateQueue;
 
@@ -335,8 +335,9 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
             AndroidUtilities.runOnUIThread(uiRunnableNoFrame);
         }
 
-        if (frameWaitSync != null) {
-            frameWaitSync.countDown();
+        final CountDownLatch sync = frameWaitSync;
+        if (sync != null) {
+            sync.countDown();
         }
     }
 
@@ -1018,10 +1019,13 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
         }
         if (scheduleNextGetFrame()) {
             if (!async) {
-                try {
-                    frameWaitSync.await();
-                } catch (Exception e) {
-                    FileLog.e(e);
+                final CountDownLatch sync = frameWaitSync;
+                if (sync != null) {
+                    try {
+                        sync.await(250, TimeUnit.MILLISECONDS);
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
                 }
                 frameWaitSync = null;
             }

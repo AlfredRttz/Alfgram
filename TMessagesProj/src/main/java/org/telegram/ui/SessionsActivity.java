@@ -374,6 +374,9 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                                 });
 
                                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                                    if (!UserConfig.isAccountActivatedFast(a)) {
+                                        continue;
+                                    }
                                     UserConfig userConfig = UserConfig.getInstance(a);
                                     if (!userConfig.isClientActivated()) {
                                         continue;
@@ -414,6 +417,9 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                             });
 
                             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                                if (!UserConfig.isAccountActivatedFast(a)) {
+                                    continue;
+                                }
                                 UserConfig userConfig = UserConfig.getInstance(a);
                                 if (!userConfig.isClientActivated()) {
                                     continue;

@@ -2307,7 +2307,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                 int accountForEmoji = currentAccount;
                 if (ConnectionsManager.getInstance(accountForEmoji).isTestBackend()) {
                     for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
-                        if (UserConfig.getInstance(i).isClientActivated() && !ConnectionsManager.getInstance(i).isTestBackend()) {
+                        if (UserConfig.isAccountActivatedFast(i) && !ConnectionsManager.getInstance(i).isTestBackend()) {
                             accountForEmoji = i;
                             break;
                         }

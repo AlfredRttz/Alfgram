@@ -304,6 +304,9 @@ public class BotStorage {
         if (secured && value == null && !thisJSON.keys().hasNext()) {
             final HashSet<Long> activeUsers = new HashSet<>();
             for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
+                if (!UserConfig.isAccountActivatedFast(i)) {
+                    continue;
+                }
                 final UserConfig userConfig = UserConfig.getInstance(i);
                 if (userConfig.isClientActivated()) {
                     activeUsers.add(userConfig.getClientUserId());
@@ -344,6 +347,9 @@ public class BotStorage {
 
         final HashSet<Long> activeUsers = new HashSet<>();
         for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
+            if (!UserConfig.isAccountActivatedFast(i)) {
+                continue;
+            }
             final UserConfig userConfig = UserConfig.getInstance(i);
             if (userConfig.isClientActivated()) {
                 activeUsers.add(userConfig.getClientUserId());
@@ -381,6 +387,9 @@ public class BotStorage {
 
         final HashSet<Long> activeUsers = new HashSet<>();
         for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
+            if (!UserConfig.isAccountActivatedFast(i)) {
+                continue;
+            }
             final UserConfig userConfig = UserConfig.getInstance(i);
             if (userConfig.isClientActivated()) {
                 activeUsers.add(userConfig.getClientUserId());

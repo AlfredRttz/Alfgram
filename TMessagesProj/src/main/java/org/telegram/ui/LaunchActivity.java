@@ -1273,7 +1273,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     private void switchToAvailableAccountOrLogout() {
         int account = -1;
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
+            if (UserConfig.isAccountActivatedFast(a)) {
                 account = a;
                 break;
             }
@@ -2620,6 +2620,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                             try {
                                                 long wantUserId = Long.parseLong(accountUserID);
                                                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                                                    if (!UserConfig.isAccountActivatedFast(a)) {
+                                                        continue;
+                                                    }
                                                     UserConfig cfg = UserConfig.getInstance(a);
                                                     if (cfg.isClientActivated() && cfg.getClientUserId() == wantUserId) {
                                                         intentAccount[0] = a;
@@ -8897,7 +8900,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
                 int account = -1;
                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                    if (UserConfig.getInstance(a).isClientActivated()) {
+                    if (UserConfig.isAccountActivatedFast(a)) {
                         account = a;
                         break;
                     }
@@ -8970,7 +8973,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
                 int account = -1;
                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                    if (UserConfig.getInstance(a).isClientActivated()) {
+                    if (UserConfig.isAccountActivatedFast(a)) {
                         account = a;
                         break;
                     }

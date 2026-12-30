@@ -492,6 +492,9 @@ public class BotBiometry {
         Context context = ApplicationLoader.applicationContext;
         if (context == null) return;
         for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
+            if (i > 0 && !UserConfig.hasConfigSlot(i)) {
+                continue;
+            }
             final SharedPreferences prefs = context.getSharedPreferences(PREF + i, Activity.MODE_PRIVATE);
             prefs.edit().clear().apply();
         }

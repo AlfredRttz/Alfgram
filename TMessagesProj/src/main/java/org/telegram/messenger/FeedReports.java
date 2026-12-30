@@ -303,6 +303,9 @@ public final class FeedReports {
     }
 
     private static String owner(int account) {
+        if (!UserConfig.isAccountActivatedFast(account)) {
+            return null;
+        }
         UserConfig config = UserConfig.getInstance(account);
         return config.isClientActivated() ? config.getClientUserId() + (ConnectionsManager.getInstance(account).isTestBackend() ? "t" : "") : null;
     }
@@ -348,7 +351,7 @@ public final class FeedReports {
         @Override public void cancel(Runnable r) { queue.cancelRunnable(r); }
         @Override public int wallSeconds() { // the age on the events' own clock: the user's slot's, else the selected one's
             int account = UserConfig.selectedAccount;
-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) if (owner.equals(owner(a))) account = a;
+            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) if (owner.equals(owner(a))) { account = a; break; }
             return now(account);
         }
         @Override public String load() { return prefs().getString("outbox" + owner, ""); }
@@ -357,7 +360,7 @@ public final class FeedReports {
 
         @Override public Runnable send(List<FeedTelemetry.Event> batch, FeedTelemetry.Outbox.Done done) {
             int account = -1; // the slot the user is signed in to now (none: kept, up to the hour)
-            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) if (owner.equals(owner(a))) account = a;
+            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) if (owner.equals(owner(a))) { account = a; break; }
             if (account < 0) {
                 queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.RETRY), 0);
                 return null;

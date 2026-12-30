@@ -154,7 +154,7 @@ public class OAuthSheet {
         final boolean testBackend = ConnectionsManager.getInstance(currentAccount).isTestBackend();
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated() && ConnectionsManager.getInstance(a).isTestBackend() == testBackend) {
+            if (UserConfig.isAccountActivatedFast(a) && ConnectionsManager.getInstance(a).isTestBackend() == testBackend) {
                 accountNumbers.add(a);
             }
         }
@@ -623,7 +623,7 @@ public class OAuthSheet {
         int accountForEmoji = currentAccount;
         if (ConnectionsManager.getInstance(accountForEmoji).isTestBackend()) {
             for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
-                if (UserConfig.getInstance(i).isClientActivated() && !ConnectionsManager.getInstance(i).isTestBackend()) {
+                if (UserConfig.isAccountActivatedFast(i) && !ConnectionsManager.getInstance(i).isTestBackend()) {
                     accountForEmoji = i;
                     break;
                 }

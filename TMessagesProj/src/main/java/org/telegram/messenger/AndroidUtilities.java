@@ -3131,7 +3131,7 @@ public class AndroidUtilities {
         if (UserConfig.getInstance(UserConfig.selectedAccount).isClientActivated() && !ConnectionsManager.getInstance(UserConfig.selectedAccount).isTestBackend())
             return UserConfig.selectedAccount;
         for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
-            if (UserConfig.getInstance(i).isClientActivated() && !ConnectionsManager.getInstance(i).isTestBackend())
+            if (UserConfig.isAccountActivatedFast(i) && !ConnectionsManager.getInstance(i).isTestBackend())
                 return i;
         }
         return UserConfig.selectedAccount;

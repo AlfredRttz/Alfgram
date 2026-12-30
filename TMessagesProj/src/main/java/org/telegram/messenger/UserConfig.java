@@ -147,8 +147,20 @@ public class UserConfig extends BaseController {
         }
     }
 
+    public static int findFirstFreeAccount() {
+        for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
+            if (!isAccountActivatedFast(a)) {
+                return a;
+            }
+        }
+        return -1;
+    }
+
     private static volatile UserConfig[] Instance = new UserConfig[UserConfig.MAX_ACCOUNT_COUNT];
     public static UserConfig getInstance(int num) {
+        if (num < 0 || num >= MAX_ACCOUNT_COUNT) {
+            num = 0;
+        }
         UserConfig localInstance = Instance[num];
         if (localInstance == null) {
             synchronized (UserConfig.class) {

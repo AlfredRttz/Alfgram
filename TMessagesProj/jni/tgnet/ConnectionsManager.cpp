@@ -143,14 +143,17 @@ ConnectionsManager& ConnectionsManager::getInstance(int32_t instanceNum) {
     }
     static ConnectionsManager *instances[MAX_ACCOUNT_COUNT] = {};
     static pthread_mutex_t instanceMutex = PTHREAD_MUTEX_INITIALIZER;
-    if (instances[instanceNum] == nullptr) {
+    ConnectionsManager *instance = __atomic_load_n(&instances[instanceNum], __ATOMIC_ACQUIRE);
+    if (instance == nullptr) {
         pthread_mutex_lock(&instanceMutex);
-        if (instances[instanceNum] == nullptr) {
-            instances[instanceNum] = new ConnectionsManager(instanceNum);
+        instance = __atomic_load_n(&instances[instanceNum], __ATOMIC_RELAXED);
+        if (instance == nullptr) {
+            instance = new ConnectionsManager(instanceNum);
+            __atomic_store_n(&instances[instanceNum], instance, __ATOMIC_RELEASE);
         }
         pthread_mutex_unlock(&instanceMutex);
     }
-    return *instances[instanceNum];
+    return *instance;
 }
 
 int ConnectionsManager::callEvents(int64_t now) {

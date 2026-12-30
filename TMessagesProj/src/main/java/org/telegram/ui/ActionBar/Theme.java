@@ -3817,6 +3817,9 @@ public class Theme {
         int appRemoteThemesVersion = 1;
         if (remoteVersion == appRemoteThemesVersion) {
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                if (a > 0 && !UserConfig.hasConfigSlot(a)) {
+                    continue;
+                }
                 remoteThemesHash[a] = themeConfig.getLong("2remoteThemesHash" + (a != 0 ? a : ""), 0);
                 lastLoadingThemesTime[a] = themeConfig.getInt("lastLoadingThemesTime" + (a != 0 ? a : ""), 0);
             }
@@ -6158,9 +6161,15 @@ public class Theme {
             }
             editor.putString("themes2", array.toString());
         }
+        boolean cleanDeadThemeKeys = preferences.contains("2remoteThemesHash" + (UserConfig.MAX_ACCOUNT_COUNT - 1));
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            editor.putLong("2remoteThemesHash" + (a != 0 ? a : ""), remoteThemesHash[a]);
-            editor.putInt("lastLoadingThemesTime" + (a != 0 ? a : ""), lastLoadingThemesTime[a]);
+            if (a == 0 || UserConfig.hasConfigSlot(a) || remoteThemesHash[a] != 0 || lastLoadingThemesTime[a] != 0) {
+                editor.putLong("2remoteThemesHash" + (a != 0 ? a : ""), remoteThemesHash[a]);
+                editor.putInt("lastLoadingThemesTime" + (a != 0 ? a : ""), lastLoadingThemesTime[a]);
+            } else if (cleanDeadThemeKeys) {
+                editor.remove("2remoteThemesHash" + a);
+                editor.remove("lastLoadingThemesTime" + a);
+            }
         }
 
         editor.putInt("lastLoadingCurrentThemeTime", lastLoadingCurrentThemeTime);
