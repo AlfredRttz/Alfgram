@@ -140,7 +140,9 @@ android {
         }
     }
 
-    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+    def alfgramBuildRaw = (project.findProperty("ALFGRAM_BUILD_NUMBER") ?: System.getenv("ALFGRAM_BUILD_NUMBER") ?: "0").toString().trim()
+    def alfgramBuild = alfgramBuildRaw.isInteger() ? Math.max(0, Integer.parseInt(alfgramBuildRaw)) : 0
+    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE) + alfgramBuild
 
     defaultConfig {
         minSdk 24

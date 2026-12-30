@@ -34,9 +34,20 @@ jobs:
     outputs:
       abis: ${{ steps.set-abis.outputs.abis }}
       label: ${{ steps.set-abis.outputs.label }}
+      version: ${{ steps.set-abis.outputs.version }}
     steps:
+      - name: Read version from gradle.properties
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            gradle.properties
+          fetch-depth: 1
+
       - id: set-abis
         run: |
+          VER=$(sed -n 's/^ALFGRAM_VERSION_NAME=//p' gradle.properties | tr -d '\r[:space:]')
+          VER="${VER:-0.1.0}"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
           INPUT="${{ inputs.abi_filter || 'both' }}"
           if [ "$INPUT" = "both" ]; then
             echo 'abis=["arm64-v8a","armeabi-v7a","all"]' >> "$GITHUB_OUTPUT"
@@ -127,11 +138,15 @@ jobs:
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          ALFGRAM_VERSION_NAME: ${{ needs.prepare.outputs.version }}
+          ALFGRAM_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           ./gradlew :TMessagesProj:testDebugUnitTest \
             --no-daemon \
             --stacktrace \
+            -PALFGRAM_VERSION_NAME="$ALFGRAM_VERSION_NAME" \
+            -PALFGRAM_BUILD_NUMBER="$ALFGRAM_BUILD_NUMBER" \
             -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
 
       - name: Build Alfgram Standalone APK (${{ matrix.abi }})
@@ -139,12 +154,16 @@ jobs:
           ABI_FILTER: ${{ matrix.abi }}
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          ALFGRAM_VERSION_NAME: ${{ needs.prepare.outputs.version }}
+          ALFGRAM_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
             --no-daemon \
             --stacktrace \
             -PABI_FILTER="$ABI_FILTER" \
+            -PALFGRAM_VERSION_NAME="$ALFGRAM_VERSION_NAME" \
+            -PALFGRAM_BUILD_NUMBER="$ALFGRAM_BUILD_NUMBER" \
             -PRELEASE_STORE_PASSWORD="$RELEASE_STORE_PASSWORD" \
             -PRELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS" \
             -PRELEASE_KEY_PASSWORD="$RELEASE_KEY_PASSWORD" \
@@ -154,23 +173,64 @@ jobs:
         id: apk
         env:
           ABI_FILTER: ${{ matrix.abi }}
+          ALFGRAM_VERSION_NAME: ${{ needs.prepare.outputs.version }}
+          ALFGRAM_BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          set -euo pipefail
           APK_PATH=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Built APK: $APK_PATH"
           ls -lh "$APK_PATH"
           if [ "$ABI_FILTER" = "all" ]; then
+            ABI_KEY="universal"
             OUT_NAME="Alfgram-universal.apk"
           else
+            ABI_KEY="$ABI_FILTER"
             OUT_NAME="Alfgram-${ABI_FILTER}.apk"
           fi
           cp "$APK_PATH" "$OUT_NAME"
+          META_NAME="meta-${ABI_KEY}.json"
+          AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          python3 - "$OUT_NAME" "$META_NAME" "$ABI_KEY" "$ALFGRAM_VERSION_NAME" "$ALFGRAM_BUILD_NUMBER" "$AAPT2" << 'PY'
+          import hashlib, json, re, subprocess, sys
+          from pathlib import Path
+
+          apk_path, meta_path, abi_key, ver_name, build_num, aapt2 = sys.argv[1:7]
+          apk = Path(apk_path)
+          out = subprocess.check_output([aapt2, "dump", "badging", str(apk)], text=True)
+          pkg_m = re.search(r"^package: name='([^']+)' versionCode='(\d+)'", out, re.M)
+          sdk_m = re.search(r"^(?:minSdkVersion|sdkVersion):'(\d+)'", out, re.M)
+          if not pkg_m or not sdk_m:
+              raise SystemExit("Failed to parse aapt2 badging output")
+
+          h = hashlib.sha256()
+          with apk.open("rb") as f:
+              for chunk in iter(lambda: f.read(1 << 20), b""):
+                  h.update(chunk)
+
+          meta = {
+              "abi": abi_key,
+              "name": apk.name,
+              "size": apk.stat().st_size,
+              "sha256": h.hexdigest(),
+              "packageName": pkg_m.group(1),
+              "versionCode": int(pkg_m.group(2)),
+              "minSdk": int(sdk_m.group(1)),
+              "versionName": ver_name,
+              "buildNumber": int(build_num),
+          }
+          Path(meta_path).write_text(json.dumps(meta, indent=2) + "\n")
+          print(json.dumps(meta, indent=2))
+          PY
           echo "file=$OUT_NAME" >> "$GITHUB_OUTPUT"
+          echo "meta=$META_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Alfgram-${{ matrix.abi }}
-          path: ${{ steps.apk.outputs.file }}
+          path: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.meta }}
           retention-days: 30
 
   publish-release:
@@ -183,15 +243,70 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Inspect release files
-        run: ls -lh artifacts/
+      - name: Generate SHA256SUMS.txt and alfgram-update.json
+        run: |
+          set -euo pipefail
+          python3 - << 'PY'
+          import hashlib, json
+          from pathlib import Path
+
+          art = Path("artifacts")
+          metas = sorted(art.glob("meta-*.json"))
+          if not metas:
+              raise SystemExit("No meta-*.json files found in artifacts/")
+
+          common = None
+          assets = {}
+          sum_lines = []
+          for mf in metas:
+              m = json.loads(mf.read_text())
+              apk = art / m["name"]
+              if not apk.exists():
+                  raise SystemExit(f"Missing APK {apk}")
+              h = hashlib.sha256()
+              with apk.open("rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      h.update(chunk)
+              digest = h.hexdigest()
+              size = apk.stat().st_size
+              if digest != m["sha256"] or size != m["size"]:
+                  raise SystemExit(f"Integrity mismatch for {apk.name}")
+              info = {
+                  "packageName": m["packageName"],
+                  "versionName": m["versionName"],
+                  "buildNumber": m["buildNumber"],
+                  "versionCode": m["versionCode"],
+                  "minSdk": m["minSdk"],
+              }
+              if common is None:
+                  common = info
+              elif common != info:
+                  raise SystemExit(f"Inconsistent metadata: {info} != {common}")
+              assets[m["abi"]] = {"name": m["name"], "size": size, "sha256": digest}
+              sum_lines.append(f"{digest}  {m['name']}\n")
+              mf.unlink()
+
+          (art / "SHA256SUMS.txt").write_text("".join(sorted(sum_lines, key=lambda l: l.split()[-1])), newline="\n")
+          manifest = {
+              "schema": 1,
+              "packageName": common["packageName"],
+              "versionName": common["versionName"],
+              "buildNumber": common["buildNumber"],
+              "versionCode": common["versionCode"],
+              "minSdk": common["minSdk"],
+              "assets": assets,
+          }
+          (art / "alfgram-update.json").write_text(json.dumps(manifest, indent=2) + "\n", newline="\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+          ls -lh artifacts/
 
       - name: Publish direct APKs to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
           LABEL: ${{ needs.prepare.outputs.label }}
+          VER: ${{ needs.prepare.outputs.version }}
         run: |
-          VER="0.1.0"
           if gh release view "v${VER}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             TAG="v${VER}-b${GITHUB_RUN_NUMBER}"
             TITLE="Alfgram v${VER} (Build #${GITHUB_RUN_NUMBER})"
@@ -199,7 +314,7 @@ jobs:
             TAG="v${VER}"
             TITLE="Alfgram v${VER}"
           fi
-          gh release create "$TAG" artifacts/Alfgram-*.apk \
+          gh release create "$TAG" artifacts/Alfgram-*.apk artifacts/SHA256SUMS.txt artifacts/alfgram-update.json \
             --repo "$GITHUB_REPOSITORY" \
             --title "$TITLE" \
-            --notes "Alfgram v${VER} optimized Android builds (${LABEL}): ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, translator fallback/cache fixes, avatar/font caching optimizations, and ultra-lean battery/CPU defaults."
+            --notes "Alfgram v${VER} optimized Android builds (${LABEL}): in-app GitHub auto-updater with SHA-256 & signing certificate verification, ads removed, gallery thumbnail fix for Android 10-16, download Speed Boost, translator fallback/cache fixes, avatar/font caching optimizations, and ultra-lean battery/CPU defaults."

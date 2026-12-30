@@ -4,6 +4,7 @@ import android.view.View;
 
 import org.telegram.messenger.AlfgramConfig;
 import org.telegram.messenger.AlfgramStrings;
+import org.telegram.messenger.AlfgramUpdater;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -72,6 +73,7 @@ public class AlfgramSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(AlfgramStrings.headerCreator()));
+        items.add(SettingsActivity.SettingCell.Factory.of(930, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_data, AlfgramStrings.checkUpdatesTitle(), AlfgramStrings.checkUpdatesSub()));
         items.add(SettingsActivity.SettingCell.Factory.of(928, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_account, AlfgramStrings.madeByAlfred(), AlfgramStrings.githubDeveloper()));
         items.add(SettingsActivity.SettingCell.Factory.of(929, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_features, AlfgramStrings.githubAccountTitle(), AlfgramStrings.githubDeveloper()));
         items.add(UItem.asShadow(null));
@@ -120,6 +122,11 @@ public class AlfgramSettingsActivity extends UniversalFragment {
             case 925: AlfgramConfig.toggleDefaultSilentSend(); break;
             case 926: AlfgramConfig.toggleDataSaver(); break;
             case 927: AlfgramConfig.toggleHideKeyboardOnScroll(); break;
+            case 930:
+                if (getParentActivity() != null) {
+                    AlfgramUpdater.checkForUpdate(getParentActivity(), true, null);
+                }
+                return;
             case 928:
                 if (getParentActivity() != null) {
                     Browser.openUrl(getParentActivity(), "https://github.com/AlfredRttz/Alfgram");

@@ -98,6 +98,7 @@ import com.google.firebase.appindexing.builders.AssistActionBuilder;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AccountInstance;
+import org.telegram.messenger.AlfgramUpdater;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
@@ -6147,6 +6148,20 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (!force && !BuildVars.CHECK_UPDATES) {
             return;
         }
+        if (force) {
+            AlfgramUpdater.checkForUpdate(LaunchActivity.this, true, progress);
+        } else {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    AlfgramUpdater.checkForUpdate(LaunchActivity.this, false, null);
+                }
+            }, 4000);
+        }
+        return;
+    }
+
+    @SuppressWarnings("unused")
+    private void checkTelegramOfficialAppUpdateLegacy(boolean force, Browser.Progress progress) {
         if (ApplicationLoader.applicationLoaderInstance.isCustomUpdate()) {
             final BetaUpdate prevUpdate = ApplicationLoader.applicationLoaderInstance.getUpdate();
             final boolean first = firstAppUpdateCheck;

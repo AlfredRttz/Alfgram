@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import org.telegram.messenger.AlfgramConfig;
 import org.telegram.messenger.AlfgramStrings;
+import org.telegram.messenger.AlfgramUpdater;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
@@ -847,6 +848,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(AlfgramStrings.headerCreator()));
+        items.add(SettingCell.Factory.of(930, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_data, AlfgramStrings.checkUpdatesTitle(), AlfgramStrings.checkUpdatesSub()));
         items.add(SettingCell.Factory.of(928, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_account, AlfgramStrings.madeByAlfred(), AlfgramStrings.githubDeveloper()));
         items.add(SettingCell.Factory.of(929, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_features, AlfgramStrings.githubAccountTitle(), AlfgramStrings.githubDeveloper()));
 
@@ -919,6 +921,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         switch (item.id) {
             case 900:
                 presentSettingFragment(new AlfgramSettingsActivity());
+                break;
+            case 930:
+                if (getParentActivity() != null) {
+                    AlfgramUpdater.checkForUpdate(getParentActivity(), true, null);
+                }
                 break;
             case 928:
                 if (getParentActivity() != null) {

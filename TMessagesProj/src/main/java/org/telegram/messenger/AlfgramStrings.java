@@ -43,15 +43,16 @@ public final class AlfgramStrings {
     }
 
     public static String versionText() {
+        String v = "v" + BuildConfig.ALFGRAM_VERSION_NAME;
         return pick(
-                "Alfgram v0.1.0 — Made by Alfred",
-                "آلفگرام v0.1.0 — ساخته‌شده توسط Alfred",
-                "ألفغرام v0.1.0 — من تطوير Alfred",
-                "Альфграм v0.1.0 — Создано Alfred",
-                "Alfgram v0.1.0 — Alfred tarafından",
-                "Alfgram v0.1.0 — Hecho por Alfred",
-                "Alfgram v0.1.0 — Erstellt von Alfred",
-                "Alfgram v0.1.0 — Créé par Alfred"
+                "Alfgram " + v + " — Made by Alfred",
+                "آلفگرام " + v + " — ساخته‌شده توسط Alfred",
+                "ألفغرام " + v + " — من تطوير Alfred",
+                "Альфграм " + v + " — Создано Alfred",
+                "Alfgram " + v + " — Alfred tarafından",
+                "Alfgram " + v + " — Hecho por Alfred",
+                "Alfgram " + v + " — Erstellt von Alfred",
+                "Alfgram " + v + " — Créé par Alfred"
         );
     }
 
@@ -411,5 +412,93 @@ public final class AlfgramStrings {
 
     public static String githubAccountTitle() {
         return pick("GitHub Account", "اکانت گیت‌هاب", "حساب GitHub", "Аккаунт GitHub", "GitHub Hesabı", "Cuenta de GitHub", "GitHub-Konto", "Compte GitHub");
+    }
+
+    public static String checkUpdatesTitle() {
+        return pick("Check for Updates", "بررسی بروزرسانی", "التحقق من التحديثات", "Проверить обновления", "Güncellemeleri Kontrol Et", "Buscar actualizaciones", "Nach Updates suchen", "Vérifier les mises à jour");
+    }
+
+    public static String checkUpdatesSub() {
+        String v = "v" + BuildConfig.ALFGRAM_VERSION_NAME;
+        return pick(
+                "Current version: " + v,
+                "نسخه فعلی: " + v,
+                "الإصدار الحالي: " + v,
+                "Текущая версия: " + v,
+                "Mevcut sürüm: " + v,
+                "Versión actual: " + v,
+                "Aktuelle Version: " + v,
+                "Version actuelle : " + v
+        );
+    }
+
+    public static String checkingUpdates() {
+        return pick("Checking for updates...", "در حال بررسی بروزرسانی...", "جارٍ التحقق من التحديثات...", "Проверка обновлений...", "Güncellemeler kontrol ediliyor...", "Buscando actualizaciones...", "Suche nach Updates...", "Recherche de mises à jour...");
+    }
+
+    public static String updateUpToDate() {
+        return pick("Alfgram is up to date", "آلفگرام به آخرین نسخه بروز است", "ألفغرام محدث لأحدث إصدار", "У вас последняя версия Альфграм", "Alfgram güncel", "Alfgram está actualizado", "Alfgram ist auf dem neuesten Stand", "Alfgram est à jour");
+    }
+
+    public static String updateAvailableTitle(String version) {
+        String v = version != null && !version.isEmpty() ? (version.startsWith("v") ? version : "v" + version) : "";
+        return pick(
+                "Update Available " + v,
+                "بروزرسانی جدید " + v,
+                "تحديث جديد متاح " + v,
+                "Доступно обновление " + v,
+                "Yeni Güncelleme " + v,
+                "Actualización disponible " + v,
+                "Update verfügbar " + v,
+                "Mise à jour disponible " + v
+        ).trim();
+    }
+
+    public static String updateNow() {
+        return pick("Update Now", "بروزرسانی", "تحديث الآن", "Обновить", "Güncelle", "Actualizar", "Aktualisieren", "Mettre à jour");
+    }
+
+    public static String installUpdate() {
+        return pick("Install", "نصب", "تثبيت", "Установить", "Yükle", "Instalar", "Installieren", "Installer");
+    }
+
+    public static String later() {
+        return pick("Later", "بعداً", "لاحقاً", "Позже", "Sonra", "Más tarde", "Später", "Plus tard");
+    }
+
+    public static String openGithub() {
+        return pick("GitHub", "گیت‌هاب", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub", "GitHub");
+    }
+
+    public static String downloadingUpdate() {
+        return pick("Downloading update...", "در حال دانلود بروزرسانی...", "جارٍ تنزيل التحديث...", "Загрузка обновления...", "Güncelleme indiriliyor...", "Descargando actualización...", "Update wird heruntergeladen...", "Téléchargement de la mise à jour...");
+    }
+
+    public static String verifyingUpdate() {
+        return pick("Verifying APK integrity...", "در حال تأیید صحت فایل APK...", "جارٍ التحقق من سلامة APK...", "Проверка подлинности APK...", "APK bütünlüğü doğrulanıyor...", "Verificando integridad del APK...", "APK-Integrität wird geprüft...", "Vérification de l'intégrité de l'APK...");
+    }
+
+    public static String cancel() {
+        return pick("Cancel", "لغو", "إلغاء", "Отмена", "İptal", "Cancelar", "Abbrechen", "Annuler");
+    }
+
+    public static String retry() {
+        return pick("Retry", "تلاش مجدد", "إعادة المحاولة", "Повторить", "Tekrar Dene", "Reintentar", "Erneut versuchen", "Réessayer");
+    }
+
+    public static String updateCheckFailed() {
+        return pick("Could not check for updates", "بررسی بروزرسانی ناموفق بود", "تعذر التحقق من التحديثات", "Не удалось проверить обновления", "Güncellemeler kontrol edilemedi", "No se pudieron buscar actualizaciones", "Update-Prüfung fehlgeschlagen", "Impossible de vérifier les mises à jour");
+    }
+
+    public static String updateDownloadFailed() {
+        return pick("Update download failed. Try again or download from GitHub.", "دانلود بروزرسانی ناموفق بود. دوباره تلاش کنید یا از گیت‌هاب دانلود کنید.", "فشل تنزيل التحديث. حاول مجدداً أو حمّله من GitHub.", "Ошибка загрузки обновления. Повторите или скачайте с GitHub.", "Güncelleme indirilemedi. Tekrar deneyin veya GitHub'dan indirin.", "Error al descargar la actualización. Intenta de nuevo o usa GitHub.", "Download fehlgeschlagen. Erneut versuchen oder von GitHub laden.", "Échec du téléchargement. Réessayez ou téléchargez depuis GitHub.");
+    }
+
+    public static String updateVerifyFailed() {
+        return pick("APK verification failed (SHA-256 or signature mismatch).", "تأیید فایل APK ناموفق بود (عدم تطابق SHA-256 یا امضا).", "فشل التحقق من ملف APK (عدم تطابق SHA-256 أو التوقيع).", "Ошибка проверки APK (несовпадение SHA-256 или подписи).", "APK doğrulaması başarısız (SHA-256 veya imza uyuşmazlığı).", "Error de verificación del APK (SHA-256 o firma no coinciden).", "APK-Verifizierung fehlgeschlagen (SHA-256 oder Signatur ungültig).", "Échec de la vérification de l'APK (SHA-256 ou signature invalide).");
+    }
+
+    public static String installPermissionNeeded() {
+        return pick("Please allow Alfgram to install unknown apps in Settings, then return and tap Install.", "لطفاً در تنظیمات اجازه نصب از آلفگرام را فعال کنید و سپس برگردید و دوباره روی نصب بزنید.", "يرجى السماح لألفغرام بتثبيت التطبيقات من الإعدادات ثم العودة والضغط على تثبيت.", "Разрешите Альфграм установку приложений в настройках, затем вернитесь и нажмите «Установить».", "Lütfen Ayarlar'dan Alfgram için uygulama yükleme iznini açın, ardından geri dönüp Yükle'ye dokunun.", "Permite que Alfgram instale apps en Ajustes, luego vuelve y pulsa Instalar.", "Erlaube Alfgram die App-Installation in den Einstellungen und tippe dann erneut auf Installieren.", "Autorisez Alfgram à installer des applis dans les Paramètres, puis revenez appuyer sur Installer.");
     }
 }

@@ -162,6 +162,11 @@ android {
         def apiHash = (project.findProperty("TELEGRAM_API_HASH") ?: System.getenv("TELEGRAM_API_HASH") ?: "014b35b6184100b085b0d0572f9b5103").toString().trim()
         buildConfigField "int", "APP_ID", apiId.isEmpty() ? "4" : apiId
         buildConfigField "String", "APP_HASH", "\"" + (apiHash.isEmpty() ? "014b35b6184100b085b0d0572f9b5103" : apiHash) + "\""
+        def alfgramVersion = (project.findProperty("ALFGRAM_VERSION_NAME") ?: System.getenv("ALFGRAM_VERSION_NAME") ?: "0.1.0").toString().trim()
+        def alfgramBuildRaw = (project.findProperty("ALFGRAM_BUILD_NUMBER") ?: System.getenv("ALFGRAM_BUILD_NUMBER") ?: "0").toString().trim()
+        def alfgramBuild = alfgramBuildRaw.isInteger() ? Math.max(0, Integer.parseInt(alfgramBuildRaw)) : 0
+        buildConfigField "String", "ALFGRAM_VERSION_NAME", "\"" + (alfgramVersion.isEmpty() ? "0.1.0" : alfgramVersion) + "\""
+        buildConfigField "int", "ALFGRAM_BUILD_NUMBER", String.valueOf(alfgramBuild)
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
 
